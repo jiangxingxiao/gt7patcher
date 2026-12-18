@@ -3921,14 +3921,14 @@ static int apply_gt7(pid_t pid, int final_attempt)
     {
         atomic_store(&launch_stage, LAUNCH_VERSION);
         if (final_attempt)
-            notify("GT7: patches skipped. This payload requires version 01.710.000.");
+            notify("GT7：已跳过补丁，本工具需要游戏版本 01.710.000。");
         return 0;
     }
     if (main_module(pid, &game) || !game.mapbase)
     {
         atomic_store(&launch_stage, LAUNCH_MODULE);
         if (final_attempt)
-            notify("GT7: could not locate the game executable. Close GT7 and retry.");
+            notify("GT7：无法定位游戏主程序，请关闭 GT7 后重试。");
         return 0;
     }
     Config config;
@@ -3936,7 +3936,7 @@ static int apply_gt7(pid_t pid, int final_attempt)
     {
         atomic_store(&launch_stage, LAUNCH_CONFIG);
         if (final_attempt)
-            notify("GT7: could not read saved patch choices. Close GT7 and save again.");
+            notify("GT7：无法读取已保存的补丁配置，请关闭 GT7 后重新保存。");
         return 0;
     }
     PatchPlan *plan = malloc(sizeof(*plan));
@@ -3945,7 +3945,7 @@ static int apply_gt7(pid_t pid, int final_attempt)
         free(plan);
         atomic_store(&launch_stage, LAUNCH_PREPARE);
         if (final_attempt)
-            notify("GT7: could not prepare patches.");
+            notify("GT7：无法准备补丁数据。");
         return 0;
     }
     int patched = 0;
@@ -3956,7 +3956,7 @@ static int apply_gt7(pid_t pid, int final_attempt)
         free(plan);
         atomic_store(&launch_stage, LAUNCH_LIVE);
         if (final_attempt)
-            notify("GT7: could not install the selected runtime patches. Close GT7 before retrying.");
+            notify("GT7：无法安装所选运行时补丁，请关闭 GT7 后重试。");
         return 0;
     }
     if (!failed && plan->wheel_runtime)
@@ -3972,7 +3972,7 @@ static int apply_gt7(pid_t pid, int final_attempt)
     {
         atomic_store(&launch_stage, LAUNCH_PATCH);
         if (final_attempt)
-            notify("GT7: Patch failed: %s. Close the game before retrying.",
+            notify("GT7：补丁应用失败：%s，请关闭游戏后重试。",
                    failed_name ? failed_name : "Unknown patch");
         return 0;
     }
@@ -3983,12 +3983,12 @@ static int apply_gt7(pid_t pid, int final_attempt)
     else if (patched)
     {
         atomic_store(&launch_stage, LAUNCH_APPLIED);
-        notify("GT7Patcher: Saved patches applied.");
+        notify("GT7Patcher：已应用保存的补丁。");
     }
     else
     {
         atomic_store(&launch_stage, LAUNCH_UNCHANGED);
-        notify("GT7: all patches are disabled. Launching without changes.");
+        notify("GT7：所有补丁均已关闭，将以原版状态启动。");
     }
     return 1;
 }
@@ -4031,12 +4031,12 @@ static void *patch_service(void *unused)
             if (wheel_install_finish())
             {
                 atomic_store(&launch_stage, LAUNCH_PATCH);
-                notify("GT7: split wheel offset installation failed. Close GT7 before retrying.");
+                notify("GT7：独立轮毂偏距补丁安装失败，请关闭 GT7 后重试。");
             }
             else
             {
                 atomic_store(&launch_stage, LAUNCH_APPLIED);
-                notify("GT7Patcher: Saved patches applied.");
+                notify("GT7Patcher：已应用保存的补丁。");
             }
         }
     }

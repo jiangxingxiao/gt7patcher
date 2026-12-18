@@ -1091,11 +1091,11 @@ static int start_engine(void)
     {
         broken = 1;
         strcpy(message, "Could not verify the GT7 launch hook. Reboot before retrying.");
-        notify("GT7Patcher: engine startup failed. Reboot before retrying.");
+        notify("GT7Patcher：引擎启动失败，请重启 PS5 后重试。");
         return -1;
     }
     strcpy(message, "GT7 launch hook is ready. You can launch GT7 now.");
-    notify("GT7Patcher is ready. You can launch GT7 now.");
+    notify("GT7Patcher 已就绪，现在可以启动 GT7。");
     return 0;
 #else
     (void)port_in_use;
@@ -1135,13 +1135,13 @@ static int initialize(void)
             rmdir(legacy_dirs[1]);
         }
         if (rmdir(legacy_dirs[0]) && errno != ENOENT)
-            notify("GT7Patcher: legacy patches directory could not be removed.");
+            notify("GT7Patcher：无法清理旧版补丁目录。");
     }
 #endif
 #ifdef PS5
     race_menu_load();
     if (!race_apply_saved())
-        notify("Race Info Display: JSON HUD settings exceed the hide-list limits.");
+        notify("比赛信息显示：JSON HUD 设置超出隐藏列表数量上限。");
 #endif
     unsigned char random[16];
     FILE *f = fopen("/dev/urandom", "rb");
@@ -1163,7 +1163,7 @@ static void *startup(void *unused)
     if (icon)
     {
         strcpy(message, "GT7Patcher is running on port 7210. Home-screen installation failed; details are in /data/gt7p/startup.log. You can still start the engine here.");
-        notify("GT7Patcher: shortcut installation failed. Open console port 7210.");
+        notify("GT7Patcher：快捷方式安装失败，请直接访问主机 7210 端口。");
     }
     if (config.autostart)
     {
@@ -1171,13 +1171,13 @@ static void *startup(void *unused)
         if (game)
         {
             strcpy(message, game > 0 ? "Automatic start skipped: close GT7, then start the engine." : "Automatic start skipped: could not check whether GT7 is closed.");
-            notify("GT7Patcher: automatic start skipped. Close GT7 and start the engine from the web interface.");
+            notify("GT7Patcher：已跳过自动启动。请先关闭 GT7，再在网页端启动引擎。");
         }
         else
             start_engine();
     }
     else if (!icon)
-        notify("GT7Patcher: open the home-screen shortcut or console port 7210.");
+        notify("GT7Patcher：请打开桌面快捷方式或访问主机 7210 端口。");
     atomic_store(&startup_pending, 0);
     return NULL;
 }
@@ -2347,7 +2347,7 @@ static void serve(int fd)
             response(fd, 409, "text/plain", message);
             return;
         }
-        notify("GT7Patcher: Patch engine stopped.");
+        notify("GT7Patcher：补丁引擎已停止。");
 #endif
         strcpy(message, "Patch engine stopped. You can change settings or start it again.");
         json_status(fd);
@@ -2369,7 +2369,7 @@ static void serve(int fd)
             return;
         }
         strcpy(message, "Home-screen shortcut reinstalled.");
-        notify("GT7Patcher: Home-screen shortcut reinstalled.");
+        notify("GT7Patcher：桌面快捷方式已重新安装。");
         json_status(fd);
         return;
 #else
@@ -2472,7 +2472,7 @@ int main(int argc, char **argv)
     /* elfldr uses this syscall to assign payload.elf. Use the same mechanism
      * so process enumerators report the payload's real name. */
     syscall(SYS_thr_set_name, -1, "gt7patcher.elf");
-    notify("GT7Patcher %s: starting on port 7210.", VERSION);
+    notify("GT7Patcher %s 中文版：正在 7210 端口启动。", VERSION);
 #endif
     signal(SIGPIPE, SIG_IGN);
     signal(SIGTERM, stop);
@@ -2506,7 +2506,7 @@ int main(int argc, char **argv)
     if (port_in_use(23916) || port_in_use(23900) || port_in_use(7211))
     {
         strcpy(message, "Engine startup requires no other patch system. Reboot and load only GT7Patcher.");
-        notify("GT7Patcher: engine unavailable. Open console port 7210 for details.");
+        notify("GT7Patcher：引擎暂不可用，请访问主机 7210 端口查看详情。");
     }
     else
     {

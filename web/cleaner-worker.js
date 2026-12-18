@@ -31,9 +31,9 @@ async function hashFile(file) { const hash=new SHA256();for(let at=0;at<file.siz
 const CRC_TABLE=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i>>>1)^((i&1)?0xedb88320:0);return i>>>0});
 function crcUpdate(crc, bytes){for(const b of bytes)crc=(crc>>>8)^CRC_TABLE[(crc^b)&255];return crc>>>0}
 function classify(spec, size, hash) {
-    if(size===spec.size && hash===spec.sha256)return {kind:'clean',label:'Already clean'};
+    if(size===spec.size && hash===spec.sha256)return {kind:'clean',label:'已是干净原版'};
     const recipe=spec.inputs.find(x=>x.size===size&&x.sha256===hash);
-    return recipe?{kind:'old',label:'Ready to unpatch',recipe}:{kind:'unsupported',label:'Unrecognized file — not supported'};
+    return recipe?{kind:'old',label:'可还原为原版',recipe}:{kind:'unsupported',label:'无法识别的文件 — 不支持'};
 }
 function collect(files, manifest) {
     const paths=new Map(), names=new Map();
@@ -54,7 +54,7 @@ async function convertFile(file,spec,recipe) {
         for(const [offset,data] of records){const first=Math.max(at,offset),last=Math.min(end,offset+data.length);if(last>first)chunk.set(data.subarray(first-offset,last-offset),first-at)}
         hash.update(chunk);crc=crcUpdate(crc,chunk);parts.push(chunk);
     }
-    if(hash.hex()!==spec.sha256)throw Error('Output verification failed: '+spec.path);
+    if(hash.hex()!==spec.sha256)throw Error('输出文件校验失败：'+spec.path);
     return {path:spec.path,size:spec.size,crc:(crc^0xffffffff)>>>0,blob:new Blob(parts)};
 }
 function zip(entries) {
@@ -70,24 +70,24 @@ function zip(entries) {
 }
 let selection=null, processing=false, inventory=new Map(), activeManifest=null;
 async function handle(message, send) {
-    if(processing)throw Error('A conversion task is already running');processing=true;
+    if(processing)throw Error('已有转换任务正在运行');processing=true;
     try{
         if(message.type==='scan'||message.type==='add'){
             const identity=JSON.stringify(message.manifest);
             if(message.type==='scan'){inventory=new Map();activeManifest=identity}
             else if(activeManifest===null)activeManifest=identity;
-            else if(activeManifest!==identity)throw Error('Clear files before changing the conversion manifest');
+            else if(activeManifest!==identity)throw Error('更换清单前请先清空文件');
             selection=null;const paths=collect(message.files,message.manifest);
             for(const path of paths.keys())inventory.delete(path);
             for(const spec of message.manifest.files){
                 if(message.type==='add'&&!paths.has(spec.path))continue;
                 inventory.delete(spec.path);
                 let selected=null;
-                const found=paths.get(spec.path)||[];let result={kind:'missing',label:spec.required?'Required file missing':spec.unchanged?'Not supplied — no conversion needed':'Optional — not supplied'};
-                if(found.length>1)result={kind:'unsupported',label:'Duplicate path — supply one copy of each file'};
+                const found=paths.get(spec.path)||[];let result={kind:'missing',label:spec.required?'缺少必需文件':spec.unchanged?'未提供 — 无需转换':'可选 — 未提供'};
+                if(found.length>1)result={kind:'unsupported',label:'文件重复 — 每个文件只需提供一份'};
                 else if(found.length===1){
-                    send({type:'progress',text:'Checking '+spec.path});const file=found[0];
-                    if(file.size!==spec.size&&!spec.inputs.some(x=>x.size===file.size))result={kind:'unsupported',label:'Unrecognized file size — not supported'};
+                    send({type:'progress',text:'正在校验 '+spec.path});const file=found[0];
+                    if(file.size!==spec.size&&!spec.inputs.some(x=>x.size===file.size))result={kind:'unsupported',label:'文件大小不匹配 — 不支持'};
                     else result=classify(spec,file.size,await hashFile(file));
                     if(result.kind==='old')selected={file,spec,recipe:result.recipe};
                 }
@@ -101,10 +101,10 @@ async function handle(message, send) {
             const ready=!unsupported&&selected.length>0;
             if(ready)selection=selected;send({type:'scanned',ready,count:selected.length,missingRequired});
         }else if(message.type==='convert'){
-            if(!selection)throw Error('Add at least one supported older patched file first');const entries=[];
-            for(const item of selection){send({type:'progress',text:'Unpatching and verifying '+item.spec.path});entries.push(await convertFile(item.file,item.spec,item.recipe))}
+            if(!selection)throw Error('请先添加至少一个受支持的旧版离线补丁文件');const entries=[];
+            for(const item of selection){send({type:'progress',text:'正在还原并校验 '+item.spec.path});entries.push(await convertFile(item.file,item.spec,item.recipe))}
             send({type:'complete',blob:zip(entries),count:entries.length});
-        }else throw Error('Unknown conversion request');
+        }else throw Error('未知的转换请求');
     }finally{processing=false}
 }
 if(typeof module!=='undefined')module.exports={SHA256,hashFile,classify,collect,convertFile,zip,handle,crcUpdate};

@@ -1,0 +1,44 @@
+name: Build GT7Patcher (ZH-CN)
+
+on:
+  push:
+    branches:
+      - zh-cn
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install toolchain dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm make unzip curl python3
+
+      - name: Install ps5-payload-sdk
+        run: |
+          curl -fSL -o /tmp/ps5-payload-sdk.zip https://github.com/ps5-payload-dev/sdk/releases/latest/download/ps5-payload-sdk.zip
+          sudo mkdir -p /opt/ps5-payload-sdk
+          sudo unzip -q /tmp/ps5-payload-sdk.zip -d /tmp/sdk-extract
+          if [ -d /tmp/sdk-extract/ps5-payload-sdk ]; then
+            sudo mv /tmp/sdk-extract/ps5-payload-sdk/* /opt/ps5-payload-sdk/
+          else
+            sudo mv /tmp/sdk-extract/* /opt/ps5-payload-sdk/
+          fi
+          ls -la /opt/ps5-payload-sdk /opt/ps5-payload-sdk/toolchain
+
+      - name: Build release ELF
+        run: |
+          mkdir -p build
+          make PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk release
+          ls -lh build/gt7patcher.elf
+
+      - name: Upload gt7patcher.elf artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gt7patcher-zh-cn-elf
+          path: build/gt7patcher.elf
+          if-no-files-found: error
